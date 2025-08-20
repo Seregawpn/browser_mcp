@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Browser Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .main {
+            padding: 40px;
+        }
+        
+        .task-form {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.loading {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .examples {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .examples h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .example-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            border-left: 4px solid #667eea;
+        }
+        
+        .example-item:hover {
+            transform: translateX(5px);
+        }
+        
+        .history {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+        }
+        
+        .history h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .history-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid #28a745;
+        }
+        
+        .history-item.error {
+            border-left-color: #dc3545;
+        }
+        
+        .api-status {
+            background: #e9ecef;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .api-status h4 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .api-key {
+            display: inline-block;
+            background: #28a745;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            margin: 5px;
+            font-size: 14px;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Browser Assistant</h1>
+            <p>Просто напишите что нужно сделать, и ИИ выполнит это!</p>
+        </div>
+        
+        <div class="main">
+            <!-- Статус API ключей -->
+            <div class="api-status">
+                <h4>🔑 Статус API ключей:</h4>
+                <div id="api-keys">
+                    {% for provider, name in api_keys.items() %}
+                        <span class="api-key">{{ name }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Форма задачи -->
+            <div class="task-form">
+                <h3>🎯 Выполнить задачу</h3>
+                <form id="taskForm">
+                    <div class="form-group">
+                        <label for="model">🧠 Выберите модель ИИ:</label>
+                        <select id="model" name="model" required>
+                            {% for model_id, model_info in models.items() %}
+                                <option value="{{ model_id }}" {% if model_info.fast %}data-fast="true"{% endif %}>
+                                    {{ model_info.name }} {% if model_info.fast %}(быстрая){% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="task">📝 Опишите задачу:</label>
+                        <textarea id="task" name="task" placeholder="Например: Открой YouTube и найди хип-хоп музыку, включи её" required></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn" id="submitBtn">
+                        🚀 Выполнить задачу
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Статус выполнения -->
+            <div id="status" class="status"></div>
+            
+            <!-- Примеры задач -->
+            <div class="examples">
+                <h3>💡 Примеры задач</h3>
+                <div class="example-item" onclick="setTask('Открой YouTube и найди хип-хоп музыку, включи её')">
+                    🎵 Открой YouTube и найди хип-хоп музыку, включи её
+                </div>
+                <div class="example-item" onclick="setTask('Найди количество звезд у репозитория browser-use на GitHub')">
+                    ⭐ Найди количество звезд у репозитория browser-use на GitHub
+                </div>
+                <div class="example-item" onclick="setTask('Открой Google и найди погоду в Москве')">
+                    🌤️ Открой Google и найди погоду в Москве
+                </div>
+                <div class="example-item" onclick="setTask('Найди последние новости об искусственном интеллекте')">
+                    🤖 Найди последние новости об искусственном интеллекте
+                </div>
+                <div class="example-item" onclick="setTask('Открой Wikipedia и найди информацию о Python')">
+                    📚 Открой Wikipedia и найди информацию о Python
+                </div>
+            </div>
+            
+            <!-- История задач -->
+            <div class="history">
+                <h3>📋 История задач</h3>
+                <div id="taskHistory">
+                    <p>История задач будет отображаться здесь</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Установка задачи из примера
+        function setTask(task) {
+            document.getElementById('task').value = task;
+        }
+        
+        // Отправка формы
+        document.getElementById('taskForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const task = document.getElementById('task').value;
+            const model = document.getElementById('model').value;
+            const submitBtn = document.getElementById('submitBtn');
+            const status = document.getElementById('status');
+            
+            if (!task.trim()) {
+                showStatus('Введите задачу!', 'error');
+                return;
+            }
+            
+            // Показываем статус загрузки
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="loading"></span> Выполняется...';
+            showStatus('Задача выполняется...', 'loading');
+            
+            try {
+                const response = await fetch('/api/execute', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ task, model })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showStatus(result.message, 'success');
+                    loadHistory();
+                } else {
+                    showStatus('Ошибка: ' + result.error, 'error');
+                }
+                
+            } catch (error) {
+                showStatus('Ошибка сети: ' + error.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '🚀 Выполнить задачу';
+            }
+        });
+        
+        // Показать статус
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    status.style.display = 'none';
+                }, 5000);
+            }
+        }
+        
+        // Загрузить историю
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/history');
+                const history = await response.json();
+                
+                const historyDiv = document.getElementById('taskHistory');
+                
+                if (history.length === 0) {
+                    historyDiv.innerHTML = '<p>История задач пуста</p>';
+                    return;
+                }
+                
+                let html = '';
+                history.forEach(item => {
+                    const date = new Date(item.timestamp * 1000).toLocaleString();
+                    const statusClass = item.status === 'success' ? '' : 'error';
+                    const statusIcon = item.status === 'success' ? '✅' : '❌';
+                    
+                    html += `
+                        <div class="history-item ${statusClass}">
+                            <strong>${statusIcon} ${item.task}</strong><br>
+                            <small>Модель: ${item.model} | ${date}</small>
+                            ${item.error ? `<br><small style="color: #dc3545;">Ошибка: ${item.error}</small>` : ''}
+                        </div>
+                    `;
+                });
+                
+                historyDiv.innerHTML = html;
+                
+            } catch (error) {
+                console.error('Ошибка загрузки истории:', error);
+            }
+        }
+        
+        // Загрузить историю при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            loadHistory();
+        });
+    </script>
+</body>
+</html>
+
+
